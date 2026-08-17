@@ -1,0 +1,29 @@
+<template>
+    <lightning-card icon-name="standard:account" variant="base">
+      <div slot="title">
+          Opportunity Table
+      </div>
+      <div slot="actions">
+        <lightning-combobox
+          name="progress"
+          label="Select StageName"
+          value={selectedStageName}
+          placeholder="Select StageName"
+          options={stageNameOptions}
+          onchange={handleStageNameChange} 
+        ></lightning-combobox>
+      </div>
+      
+      <div style="height:450px; overflow-y:auto;">
+        <lightning-datatable
+          key-field="Id"
+          data={data}
+          columns={columns}
+          onsort={onHandleSort}
+          sorted-by={sortBy}
+          sorted-direction={sortDirection}
+        ></lightning-datatable>
+      </div>
+    </lightning-card>
+    
+</template>
