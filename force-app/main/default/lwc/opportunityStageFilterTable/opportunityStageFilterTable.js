@@ -1,21 +1,22 @@
-import { LightningElement, track} from 'lwc';
+import { LightningElement } from 'lwc';
+import LightningAlert from 'lightning/alert';
 import getOpportunitiesRecord from '@salesforce/apex/OpportunityController.getOpportunitiesRecord';
 import getPicklistOptions from '@salesforce/apex/OpportunityController.getPicklistOptions';
 
-  
+const BASE_COLUMNS = [
+    { label: 'Name', fieldName: 'Name', sortable: true },
+    { label: 'Amount', fieldName: 'Amount', sortable: true },
+    { label: 'Stage Name', fieldName: 'StageName', sortable: true }
+];
+
 export default class OpportunityStageFilterTable extends LightningElement {
-    data;
-    columns = [
-        { label: 'Id', fieldName: 'Id', sortable: true },
-        { label: 'Name', fieldName: 'Name', sortable: true },
-        { label: 'Amount', fieldName: 'Amount', sortable: true },
-        { label: 'StageName', fieldName: 'StageName', sortable: true }
-    ]
-    stageNameOptions;
+    data = [];
+    columns = BASE_COLUMNS;
+    stageNameOptions = [];
     selectedStageName = null;
-    @track sortBy= null;
-    @track sortDirection= null;
-    
+    sortBy = null;
+    sortDirection = null;
+
     connectedCallback() {
         this.loadPickListOptions();
         this.loadData();
@@ -23,46 +24,59 @@ export default class OpportunityStageFilterTable extends LightningElement {
 
     async loadPickListOptions() {
         try {
-            let options = await getPicklistOptions({ objectApiName: 'Opportunity', fieldName: 'StageName' })
-            
+            const options = await getPicklistOptions({ objectApiName: 'Opportunity', fieldName: 'StageName' });
             if (options) {
                 this.stageNameOptions = options;
             }
         } catch (error) {
-            console.log('Picklist ===> Error ',JSON.stringify(error));
+            this.handleError('Failed to load picklist options.', error);
         }
     }
 
     async loadData() {
         try {
-            let result = await getOpportunitiesRecord({StageName : this.selectedStageName, sortBy : this.sortBy, sortDirection : this.sortDirection});
-            if (result.data) {
-                this.data = result.data;
-            }
-            console.log('DaTA================> ', result);
+            // FIXED: Apex return values are directly assigned, result.data is incorrect here
+            const result = await getOpportunitiesRecord({
+                StageName: this.selectedStageName, 
+                sortBy: this.sortBy, 
+                sortDirection: this.sortDirection
+            });
+            this.data = result || []; 
+            console.log(this.data);
         } catch (error) {
-            console.log('Error in Record Fetching ', JSON.stringify(error));
+            this.handleError('Failed to fetch opportunity records.', error);
         }
     }
 
     handleStageNameChange(event) {
         this.selectedStageName = event.target.value;
-    }
-
-    onHandleSort(event) {
-        // Get the field name (column API name)
-        this.sortBy = event.detail.fieldName;
-
-        // Get the sort direction ('asc' or 'desc')
-        this.sortDirection = event.detail.sortDirection;
-        console.log('DEATILS :: +++ ',event.detail)
-
-        console.log('Sorting by:', this.sortBy);
-        console.log('Direction:', this.sortDirection);
-
-        // Reload data from Apex with new sort parameters
         this.loadData();
     }
 
+    onHandleSort(event) {
+        this.sortBy = event.detail.fieldName;
+        this.sortDirection = event.detail.sortDirection;
+        this.loadData();
+    }
 
+    handleToggleCloseDate(event) {
+        const isChecked = event.target.checked;
+        if (isChecked) {
+            this.columns = [ ...BASE_COLUMNS, { label: 'Close Date', fieldName: 'CloseDate', type: 'date', sortable: true } ];
+        } else {
+            this.columns = BASE_COLUMNS;
+        }
+    }
+
+    // Centralized, user-friendly error handling method
+    async handleError(customMessage, error) {
+        console.error(customMessage, JSON.stringify(error));
+        let displayMessage = error?.body?.message || error?.message || 'An unknown error occurred.';
+        
+        await LightningAlert.open({
+            message: `${customMessage} Details: ${displayMessage}`,
+            theme: 'error',
+            label: 'Error Encountered',
+        });
+    }
 }
