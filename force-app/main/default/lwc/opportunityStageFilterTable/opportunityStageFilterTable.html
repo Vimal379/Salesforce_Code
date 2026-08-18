@@ -4,6 +4,12 @@
           Opportunity Table
       </div>
       <div slot="actions">
+        <lightning-input 
+          type="checkbox" 
+          label="Show Close Date" 
+          onchange={handleToggleCloseDate}>
+        </lightning-input>
+
         <lightning-combobox
           name="progress"
           label="Select StageName"
